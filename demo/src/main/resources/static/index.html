@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akıllı Telefon Kıyaslama Aracı</title>
+    <style>
+        /* Arayüzü güzelleştirecek temel CSS makyajımız */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1 { color: #333; text-align: center; }
+        .filters { margin-bottom: 20px; }
+        label { font-weight: bold; display: block; margin-top: 15px; }
+
+        /* Select (açılır menü) için de stil ekledik */
+        input[type=range], input[type=number], select { width: 100%; margin-top: 5px; box-sizing: border-box; }
+        select { padding: 10px; border-radius: 5px; border: 1px solid #ccc; font-size: 15px; }
+
+        button { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 20px; transition: 0.3s; }
+        button:hover { background-color: #0056b3; }
+
+        .result-card { margin-top: 20px; padding: 15px; border-radius: 5px; display: none; font-size: 16px; line-height: 1.6; }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        /* Liste elemanları arasına çizgi çekmek için */
+        .phone-item { border-bottom: 1px solid #c3e6cb; padding-bottom: 15px; margin-bottom: 15px; }
+        .phone-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Fiyat/Performans Telefon Bulucu</h1>
+
+    <div class="filters">
+        <label>Maksimum Bütçe (TL): <span id="budgetValue">100000</span></label>
+        <input type="range" id="budget" min="10000" max="200000" step="1000" value="100000">
+
+        <label>Kamera Beklentiniz Nedir?</label>
+        <select id="camera">
+            <option value="80">Günlük Kullanım (Sosyal Medya & Anılar)</option>
+            <option value="90">İçerik Üreticisi (Vlog, Reels & YouTube)</option>
+            <option value="95">Profesyonel Çekim (Sinematik & Yüksek Çözünürlük)</option>
+        </select>
+        <label>Marka Tercihi:</label>
+        <select id="brand">
+            <option value="Hepsi">Farketmez (Hepsi)</option>
+            <option value="Apple">Apple</option>
+            <option value="Samsung">Samsung</option>
+            <option value="Xiaomi">Xiaomi</option>
+            <option value="Huawei">Huawei</option>
+            <option value="Poco">Poco</option>
+        </select>
+
+        <button id="searchBtn">En İyisini Bul</button>
+    </div>
+
+    <div id="result" class="result-card">
+        <!-- JavaScript ile hesaplanan sonuç buraya dinamik olarak eklenecek -->
+    </div>
+</div>
+
+<script>
+    const budgetInput = document.getElementById('budget');
+    const budgetValue = document.getElementById('budgetValue');
+    const cameraInput = document.getElementById('camera');
+    const brandInput = document.getElementById('brand');
+    const searchBtn = document.getElementById('searchBtn');
+    const resultDiv = document.getElementById('result');
+
+    budgetInput.addEventListener('input', function() {
+        budgetValue.textContent = this.value;
+    });
+
+    searchBtn.addEventListener('click', function() {
+        const maxBudget = budgetInput.value;
+        const minCamera = cameraInput.value;
+        const selectedBrand = brandInput.value;
+
+        // Java'daki API'mize marka bilgisini de ekleyerek istek atıyoruz
+        fetch(`/api/filter?budget=${maxBudget}&camera=${minCamera}&brand=${selectedBrand}`)
+            .then(response => response.json()) // Artık tek metin değil, bir JSON listesi (array) bekliyoruz
+            .then(phones => {
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = ""; // Önceki sonuçları temizle
+
+                if (phones.length > 0) {
+                    resultDiv.className = 'result-card success';
+                    resultDiv.innerHTML = `<strong>🏆 Senin İçin En İdeal ${phones.length} Seçenek:</strong><br><br>`;
+
+                    // Listede dönen her telefonu ekrana kart olarak basıyoruz
+                    phones.forEach(phone => {
+                        resultDiv.innerHTML += `
+                            <div class="phone-item">
+                                <strong>${phone.brand} ${phone.model}</strong> (Kamera Puanı: ${phone.cameraScore})<br>
+                                <span style="font-size: 0.9em;">${phone.ram}GB RAM | ${phone.storage}GB Depolama</span><br>
+                                <strong style="color: #155724; font-size: 1.1em;">Fiyat: ${phone.price} TL</strong>
+                            </div>`;
+                    });
+                } else {
+                    resultDiv.className = 'result-card error';
+                    resultDiv.innerHTML = "Maalesef bu bütçe, marka ve kamera kriterine uygun bir cihaz bulamadık. Şartları biraz esnetmeyi deneyebilirsin!";
+                }
+            })
+            .catch(error => {
+                console.error("Bir hata oluştu:", error);
+            });
+    });
+</script>
+</body>
+</html>
